@@ -1,0 +1,17 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {htmlPie,montarPie,CORREO_CONTACTO} from '../src/pie.js';
+const leer=ruta=>readFileSync(ruta,'utf8');
+function contenedorFalso(){const partes={'.pie-copiar':{innerHTML:'',onclick:null},'.pie-aviso':{textContent:''}};return{innerHTML:'',partes,querySelector:s=>partes[s]}}
+
+test('Pie: presencia y contenido',()=>{const html=htmlPie(new Date(2026,5,1));for(const t of ['© 2026 · FirmaStudio','¿Necesitas una aplicación?','contacto@chiguin.com','aria-label="Copiar correo"','pie-separador','Ver portafolio ↗'])assert.ok(html.includes(t),t);assert.match(leer('index.html'),/<\/main>\s*<footer class="pie" id="pie"><\/footer>/);assert.match(leer('src/app.js'),/montarPie\(\$\('pie'\)\)/)});
+test('Pie: el año se toma de la fecha actual',()=>{assert.ok(htmlPie(new Date(2031,0,1)).includes('© 2031 ·'));assert.ok(htmlPie().includes('© '+new Date().getFullYear()+' ·'))});
+test('Pie: enlace al portafolio seguro en pestaña nueva',()=>{assert.ok(htmlPie().includes('<a href="https://chiguin.com" target="_blank" rel="noopener noreferrer">'))});
+test('Pie: correo seleccionable con mailto',()=>{assert.ok(htmlPie().includes('<a href="mailto:contacto@chiguin.com">contacto@chiguin.com</a>'));assert.match(leer('src/estilos.css'),/\.pie-correo a\{[^}]*user-select:text/)});
+test('Pie: copia el correo y confirma visualmente',async()=>{const c=contenedorFalso();let copiado;montarPie(c,{portapapeles:{writeText:async t=>{copiado=t}},espera:5});await c.partes['.pie-copiar'].onclick();assert.equal(copiado,CORREO_CONTACTO);assert.equal(c.partes['.pie-aviso'].textContent,'Correo copiado');assert.match(c.partes['.pie-copiar'].innerHTML,/M4 12l5 5/);await new Promise(r=>setTimeout(r,20));assert.equal(c.partes['.pie-aviso'].textContent,'');assert.match(c.partes['.pie-copiar'].innerHTML,/<rect/)});
+test('Pie: informa si el portapapeles no está disponible',async()=>{for(const portapapeles of [null,{writeText:async()=>{throw Error('denegado')}}]){const c=contenedorFalso();montarPie(c,{portapapeles,espera:5});await c.partes['.pie-copiar'].onclick();assert.match(c.partes['.pie-aviso'].textContent,/No se pudo copiar/)}});
+test('Pie: diseño adaptable que no tapa la firma flotante',()=>{const css=leer('src/estilos.css');assert.match(css,/\.pie\{[^}]*flex-wrap:wrap[^}]*border-top:1px solid var\(--borde\)/);assert.match(css,/\.pie\{[^}]*padding:16px 120px 16px 24px/);assert.match(css,/@media\(max-width:650px\)\{\.pie\{[^}]*padding:16px 16px 60px/)});
+test('Pie: independiente de la firma flotante',()=>{const fuente=leer('src/pie.js');assert.doesNotMatch(fuente,/by Chiguin|sello|version/);assert.match(leer('index.html'),/<div class="sello" id="sello">by Chiguin<small id="version"><\/small><\/div>/)});
+test('Pie: excluido de los archivos exportados',()=>{const app=leer('src/app.js'),exportacion=app.slice(app.indexOf('function descarga'),app.indexOf("$('exportar').onclick"));assert.ok(exportacion.includes('exportarHTML'));assert.doesNotMatch(exportacion,/pie|chiguin|innerHTML|outerHTML|document\.body/i);for(const m of ['modelo','render','gif','optimizar','trabajador'])assert.doesNotMatch(leer('src/'+m+'.js'),/pie\.js|chiguin\.com/);assert.match(leer('src/estilos.css'),/@media print\{\.pie\{display:none\}\}/)});
+test('Pie: incluido en el archivo autónomo',()=>{assert.match(leer('scripts/autonomo.mjs'),/'pie','navegacion','app'/)});

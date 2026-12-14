@@ -1,0 +1,2 @@
+import {cp,mkdir,rm,writeFile} from 'node:fs/promises';
+await rm('dist',{recursive:true,force:true});await mkdir('dist',{recursive:true});await cp('index.html','dist/index.html');await cp('src','dist/src',{recursive:true});await cp('_headers','dist/_headers');await cp('_redirects','dist/_redirects');await cp('favicon.svg','dist/favicon.svg');await writeFile('dist/.nojekyll','');console.log('Compilación estática creada en dist.');

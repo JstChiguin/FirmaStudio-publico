@@ -1,0 +1,14 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {plantilla,capa} from '../src/modelo.js';
+import {posicion,anguloOrbita} from '../src/render.js';
+
+function velocidades(p,c,N=2400){const salida=[];let q=posicion(c,p,0);for(let i=1;i<=N;i++){const r=posicion(c,p,i*p.duracion/N);salida.push(Math.hypot(r.x-q.x,r.y-q.y)/(p.duracion/N));q=r}return salida}
+const navidad=()=>{const p=plantilla('navidad');return{p,c:p.capas.at(-1)}};
+
+test('El trineo recorre la trayectoria a velocidad uniforme',()=>{const {p,c}=navidad(),v=velocidades(p,c);assert.ok(Math.max(...v)/Math.min(...v)<1.05,String(Math.max(...v)/Math.min(...v)))});
+test('La velocidad es uniforme en proyectos de otras proporciones y velocidades',()=>{for(const [ancho,alto,duracion,velocidad,w,h] of [[600,200,10,1,70,42],[1600,800,24,2,150,90],[320,120,2,.5,40,30]]){const p=plantilla('navidad');p.ancho=ancho;p.alto=alto;p.duracion=duracion;const c=capa('adorno',{texto:'🛷',w,h,animacion:'orbita',velocidad});const v=velocidades(p,c);assert.ok(Math.max(...v)/Math.min(...v)<1.1,ancho+' '+Math.max(...v)/Math.min(...v))}});
+test('La trayectoria, el punto de partida y la duración se conservan',()=>{const {p,c}=navidad(),rx=(p.ancho-c.w-12)/2,ry=(p.alto-c.h-12)/2,cx=(p.ancho-c.w)/2,cy=(p.alto-c.h)/2;const a=posicion(c,p,0);assert.ok(Math.abs(a.x-(cx+rx))<1e-9&&Math.abs(a.y-cy)<1e-9);const b=posicion(c,p,p.duracion);assert.ok(Math.abs(b.x-a.x)<1e-6&&Math.abs(b.y-a.y)<1e-6);const m=posicion(c,p,p.duracion/2);assert.ok(Math.abs(m.x-(cx-rx))<1e-3&&Math.abs(m.y-cy)<1e-3);for(let i=0;i<500;i++){const r=posicion(c,p,i*p.duracion/500),X=Math.abs((r.x-cx)/rx),Y=Math.abs((r.y-cy)/ry);assert.ok(Math.abs(X**(2/.48)+Y**(2/.48)-1)<1e-6)}assert.equal(c.w,70);assert.equal(c.h,42)});
+test('El recorrido es horario y la velocidad de capa escala el tiempo de vuelta',()=>{const {p,c}=navidad();const a=posicion(c,p,0),b=posicion(c,p,.5);assert.ok(b.y>a.y);const rapido={...c,velocidad:2},m=posicion(rapido,p,p.duracion/4),mitad=posicion(c,p,p.duracion/2);assert.ok(Math.abs(m.x-mitad.x)<1e-6&&Math.abs(m.y-mitad.y)<1e-6)});
+test('Orientar voltea el trineo en la mitad inferior del recorrido',()=>{const {p,c}=navidad(),o={...c,orientar:true};assert.equal(posicion(o,p,p.duracion*.25).voltear,true);assert.equal(posicion(o,p,p.duracion*.75).voltear,false);assert.equal(posicion(c,p,p.duracion*.25).voltear,false)});
+test('Otras animaciones y proyectos degenerados no cambian',()=>{const p=plantilla('navidad'),c=capa('texto',{animacion:'flotar',x:10,y:20});assert.ok(Math.abs(posicion(c,p,0).y-20)<1e-9);assert.ok(Math.abs(posicion(c,p,p.duracion/8).y-(20+12))<1e-9);assert.equal(posicion({...c,animacion:'girar'},p,p.duracion/2).rot,180);assert.equal(anguloOrbita(1.234,0,0),1.234);const q=plantilla();q.ancho=320;q.alto=120;const g=capa('forma',{w:320,h:120,animacion:'orbita'});const r=posicion(g,q,3);assert.ok(Number.isFinite(r.x)&&Number.isFinite(r.y))});

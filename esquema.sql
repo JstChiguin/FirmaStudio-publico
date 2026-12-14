@@ -1,0 +1,7 @@
+CREATE TABLE IF NOT EXISTS intentos(cubo TEXT PRIMARY KEY,total INTEGER NOT NULL,expira INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS plantilla(parte INTEGER PRIMARY KEY,datos TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS configuracion(nombre TEXT PRIMARY KEY,valor TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS ajustes(nombre TEXT PRIMARY KEY,valor TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS plantillas(id TEXT PRIMARY KEY,indice TEXT NOT NULL UNIQUE,indice_anterior TEXT,etiqueta TEXT NOT NULL,verificador TEXT,generacion TEXT,activa INTEGER NOT NULL,version INTEGER NOT NULL,efimera TEXT NOT NULL,actualizada INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS plantillas_indice_anterior ON plantillas(indice_anterior);
+CREATE TABLE IF NOT EXISTS partes(plantilla TEXT NOT NULL,version INTEGER NOT NULL,parte INTEGER NOT NULL,datos TEXT NOT NULL,PRIMARY KEY(plantilla,version,parte));

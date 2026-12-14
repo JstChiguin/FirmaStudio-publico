@@ -1,0 +1,10 @@
+import {mkdir,readFile,writeFile} from 'node:fs/promises';
+import {VERSION} from '../src/modelo.js';
+const html=await readFile('index.html','utf8'),css=await readFile('src/estilos.css','utf8');
+const favicon=await readFile('favicon.svg','utf8');
+const modulos=await Promise.all(['modelo','render','gif','optimizar','privadas','institucional','pie','navegacion','app'].map(n=>readFile('src/'+n+'.js','utf8')));
+const js=modulos.map(m=>m.replace(/^import[^\n]*\n/gm,'').replace(/^export /gm,'')).join('\n');
+const final=html.replace('./favicon.svg','data:image/svg+xml,'+encodeURIComponent(favicon)).replace('<link rel="stylesheet" href="./src/estilos.css">','<style>'+css+'</style>').replace('<script type="module" src="./src/app.js"></script>','<script type="module">'+js.replace(/<\/script/gi,'<\\/script')+'</script>');
+await mkdir('autonomo',{recursive:true});
+await writeFile('autonomo/FirmaStudio_v'+VERSION+'.html',final);
+console.log('Archivo autónomo creado en autonomo/.');
